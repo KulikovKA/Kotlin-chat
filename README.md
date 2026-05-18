@@ -1,27 +1,94 @@
-This is a Kotlin Multiplatform project targeting Desktop (JVM).
+# Kotlin TCP Chat Application
 
-* [/composeApp](./composeApp/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./composeApp/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./composeApp/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./composeApp/src/jvmMain/kotlin)
-    folder is the appropriate location.
+Данный проект представляет собой клиент-серверное приложение для обмена сообщениями в реальном времени, разработанное с использованием Kotlin и Compose Multiplatform для Desktop (JVM).
 
-### Build and Run Desktop (JVM) Application
-
-To build and run the development version of the desktop app, use the run configuration from the run widget
-in your IDE’s toolbar or run it directly from the terminal:
-- on macOS/Linux
-  ```shell
-  ./gradlew :composeApp:run
-  ```
-- on Windows
-  ```shell
-  .\gradlew.bat :composeApp:run
-  ```
+Проект состоит из многопоточного TCP-сервера и графического Compose-клиента (GUI) с простым базовым интерфейсом, поддерживающим как общий канал связи, так и обмен приватными сообщениями.
 
 ---
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+## Архитектура и структура проекта
+
+Исходный код приложения разделен на три основных компонента в рамках директории `composeApp/src/jvmMain/kotlin`:
+
+1. **Сервер (`org.example.project.Server`)**
+   - Управляет жизненным циклом входящих TCP-соединений.
+   - Выполняет маршрутизацию и рассылку сообщений между активными пользователями.
+   - Работает асинхронно с использованием Kotlin Coroutines.
+
+2. **Клиент (`org.example.project.Client`)**
+   - Графическое Compose-приложение.
+   - Запрашивает имя для регистрации при входе, после чего подключается к серверу и работает в режиме реального времени.
+   - Асинхронно принимает новые сообщения в фоновом потоке, отображая их в графическом окне.
+
+3. **Сетевой протокол (`Connection`)**
+   - Содержит разделяемые модели данных `Message` и `User`.
+   - Содержит класс `IOHandler`, инкапсулирующий логику чтения и записи данных в сетевой сокет.
+
+---
+
+## Системные требования
+
+Для сборки и запуска проекта требуются:
+- Java Development Kit (JDK) версии 17 или выше.
+- Операционная система: Windows, macOS или Linux.
+
+---
+
+## Инструкция по сборке и запуску
+
+Запуск сервера и клиентов осуществляется через терминал с помощью Gradle.
+
+### Важное примечание для пользователей Windows (PowerShell)
+Параметр `-PmainClass` необходимо целиком оборачивать в двойные кавычки: `"-PmainClass=..."`.
+
+### Шаг 1. Запуск Сервера
+Сервер должен быть запущен строго до подключения клиентов.
+
+Выполните команду в терминале:
+```bash
+.\gradlew.bat :composeApp:run "-PmainClass=org.example.project.Server.MainKt"
+```
+После запуска в консоли появится сообщение `server created`.
+
+### Шаг 2. Запуск Клиента
+Для подключения нового пользователя откройте новую вкладку терминала и запустите клиента:
+```bash
+.\gradlew.bat :composeApp:run "-PmainClass=org.example.project.Client.MainKt"
+```
+Откроется стандартное графическое окно с формой регистрации (вводом имени) и чатом.
+
+---
+
+## Использование чата и приватных сообщений
+
+### 1. Регистрация и вход
+При запуске клиента введите свое имя в поле ввода и нажмите кнопку **Войти в чат**.
+
+### 2. Публичное сообщение (всем участникам)
+Введите любой текст в нижнем поле ввода и нажмите кнопку **Отправить**.
+
+### 3. Приватное сообщение (лично пользователю)
+Для отправки личного сообщения введите текст, затем вставьте разделитель `//` и укажите имя получателя.
+Пример ввода:
+```
+Привет, это конфиденциальная информация //Kirill
+```
+Такое сообщение будет доставлено исключительно указанному адресату и отобразится красным цветом с пометкой `[Лично]`. Остальные участники чата его не увидят.
+
+---
+
+## Решение возможных проблем
+
+### Ошибка: Address already in use: bind
+Если при запуске сервера возникает исключение `java.net.BindException`, это означает, что порт 1337 занят фоновым процессом предыдущей сессии.
+
+Для освобождения порта в ОС Windows выполните:
+
+1. Найдите PID процесса, занявшего порт 1337:
+   ```powershell
+   netstat -ano | findstr 1337
+   ```
+2. Принудительно завершите процесс с помощью полученного PID (например, 12480):
+   ```powershell
+   taskkill /F /PID 12480
+   ```

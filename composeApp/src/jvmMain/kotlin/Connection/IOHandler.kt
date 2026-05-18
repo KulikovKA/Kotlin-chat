@@ -1,5 +1,6 @@
-package Connection
+package org.example.project.Connection
 
+import Connection.Message
 import java.io.BufferedReader
 import java.io.BufferedWriter
 import java.net.Socket
@@ -15,10 +16,14 @@ class IOHandler(socket: Socket) {
     }
 
     fun write(message: Message) {
-            writer.write(message.message)
+            val line = if (message.dest != null) {
+                "${message.orig.username}|${message.dest!!.username}|${message.message}"
+            } else {
+                "${message.orig.username}|${message.message}"
+            }
+            writer.write(line)
             writer.newLine()
             writer.flush()
-
     }
 
     fun read(): String? {

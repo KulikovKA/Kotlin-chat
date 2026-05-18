@@ -12,7 +12,11 @@ class Message {
     }
 
     override fun toString(): String {
-        return "$orig: $message"
+        return if (dest != null) {
+            "${orig.username} → ${dest.username}: $message"
+        } else {
+            "${orig.username}: $message"
+        }
     }
 
     val message: String
